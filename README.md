@@ -7,6 +7,14 @@
 
 > 核心原则：**模型负责判断与表达，代码负责计算与校验。**
 
+![旅行规划界面](assets/chat.png)
+
+![agent执行过程](assets/progress.png)
+
+![每日行程卡片](assets/itinerary.png)
+
+![预算明细](assets/budget.png)
+
 ---
 
 ## 目录
