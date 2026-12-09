@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 环境变量
+.env
+.env.local
+
+# 运行产物
+logs/*
+!logs/.gitkeep
+outputs/*
+!outputs/.gitkeep
+data/chroma/
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 测试与工具缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log
