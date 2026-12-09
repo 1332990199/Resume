@@ -1,11 +1,11 @@
 """
-阶段 5 验收脚本：完整 LangGraph 工作流
+命令行入口：运行完整的 LangGraph 工作流。
 ======================================
 运行：
     .venv/Scripts/python.exe scripts/run_cli.py
     .venv/Scripts/python.exe scripts/run_cli.py "帮我规划成都三日游，预算 2000，两个人，喜欢美食和自然风景"
 
-这是第一次跑完整的图：
+这是完整工作流的命令行入口：
     需求解析 → 需求检查 → 搜索 → 规划 → 预算 → 评审(可能重排) → 输出
 
 用 graph.stream() 而不是 graph.invoke()，这样每一步都能实时看到，
@@ -95,7 +95,7 @@ def main() -> int:
         for p in review.problems:
             print(f"    - {p}")
 
-    print(f"\n{PASS} 全流程跑通，可以进入阶段 6（Streamlit 前端）")
+    print(f"\n{PASS} 全流程跑通。")
     return 0
 
 

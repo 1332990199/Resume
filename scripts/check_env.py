@@ -1,5 +1,5 @@
 """
-阶段 0 验收脚本：环境自检
+环境自检脚本：检查配置、日志、大模型与搜索是否可用。
 =========================
 运行：
     .venv/Scripts/python.exe scripts/check_env.py
@@ -10,7 +10,7 @@
 3. src/llm.py 能调通大模型（普通对话 + 结构化输出）
 4. Tavily 搜索能用，并且返回带 URL 的真实结果
 
-四项全过，才进入阶段 1。
+四项全部通过后再继续。
 """
 
 from __future__ import annotations
@@ -130,7 +130,7 @@ def main() -> int:
     ]
     section("结果")
     if all(results):
-        print(f"{PASS} 全部通过，可以进入阶段 1（数据契约）")
+        print(f"{PASS} 全部通过。")
         return 0
     print(f"{FAIL} 有检查未通过，请先解决上面的问题")
     return 1

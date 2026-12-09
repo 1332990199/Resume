@@ -1,5 +1,5 @@
 """
-阶段 1 验收脚本：数据契约
+数据契约自检脚本：校验 Pydantic 模型与 State 传递。
 =========================
 运行：
     .venv/Scripts/python.exe scripts/test_schemas.py
@@ -241,7 +241,7 @@ def test_initial_state() -> bool:
 
 
 def main() -> int:
-    print("阶段 1 验收：数据契约")
+    print("数据契约")
     results = [
         test_valid_models(),
         test_invalid_models(),
@@ -251,7 +251,7 @@ def main() -> int:
     ]
     section("结果")
     if all(results):
-        print(f"{PASS} 全部通过，可以进入阶段 2（工具层）")
+        print(f"{PASS} 全部通过。")
         return 0
     print(f"{FAIL} 有检查未通过")
     return 1

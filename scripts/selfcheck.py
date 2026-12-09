@@ -12,7 +12,7 @@
 5. 工具能绑定给大模型（Function Calling 的前提）
 6. Streamlit 页面能正常渲染
 
-改完代码先跑这个，再做需要联网的验收。
+改完代码先跑这个，再做需要联网的检查。
 """
 
 from __future__ import annotations

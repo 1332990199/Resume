@@ -1,5 +1,5 @@
 """
-阶段 4 验收脚本：搜索节点 + 规划节点
+搜索与规划演示：单独运行搜索节点与规划节点。
 ====================================
 运行：
     .venv/Scripts/python.exe scripts/run_stage4.py
@@ -89,7 +89,7 @@ def show_itinerary(itinerary) -> None:
 
 def main() -> int:
     user_input = " ".join(sys.argv[1:]) if len(sys.argv) > 1 else DEFAULT_INPUT
-    print("阶段 4 验收：搜索节点 + 规划节点")
+    print("搜索节点 + 规划节点")
     print(f"\n输入：{user_input}")
 
     state = initial_state(user_input)
@@ -160,7 +160,7 @@ def main() -> int:
 
     print()
     if ok:
-        print(f"{PASS} 全部通过，可以进入阶段 5（预算、评审与图装配）")
+        print(f"{PASS} 全部通过。")
         return 0
     print(f"{FAIL} 有校验未通过")
     return 1

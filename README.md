@@ -186,18 +186,18 @@ streamlit run app.py
 
 浏览器打开 `http://localhost:8501`。首次生成约 2-3 分钟（联网搜索 + 模型规划 + 可能的评审重排）。
 
-### 7. 分阶段验收
+### 7. 自检与演示脚本
 
 ```bash
-python scripts/selfcheck.py      # 一键自检，不联网
-python scripts/test_schemas.py   # 数据契约，不联网
-python scripts/test_tools.py     # 工具层（搜索部分会联网）
-python scripts/run_stage3.py     # 需求解析与校验
-python scripts/run_stage4.py     # 搜索与规划
-python scripts/run_cli.py        # 完整工作流
+python scripts/selfcheck.py        # 一键自检，不联网
+python scripts/check_schemas.py    # 数据契约，不联网
+python scripts/check_tools.py      # 工具层（搜索部分会联网）
+python scripts/demo_analysis.py    # 需求解析与校验
+python scripts/demo_planning.py    # 搜索与规划
+python scripts/run_cli.py          # 完整工作流
 ```
 
-改完代码先跑 `selfcheck.py`（六项检查，约 10 秒），再跑联网验收。
+改完代码先跑 `selfcheck.py`（六项检查，约 10 秒），再跑需要联网的检查。
 
 ---
 
@@ -235,7 +235,7 @@ langgraph-travel-planner/
 │       └── executor.py       # 工具注册表与 Tool Call 执行
 │
 ├── ui/components.py          # 卡片、预算表、推荐列表渲染
-├── scripts/                  # 各阶段验收脚本
+├── scripts/                  # 自检与演示脚本
 ├── outputs/                  # 生成的计划（Markdown + JSON）
 └── logs/                     # 运行日志
 ```
@@ -308,7 +308,7 @@ langgraph-travel-planner/
 | 价格只做溯源，不做事实校验 | 来源页面本身写错时无法识别 | 多来源交叉验证 / 官方票务 API |
 | 城际交通未计入预算 | 总花费不含往返大交通 | 接入 12306 或航班搜索 |
 | 无缓存与持久化 | 每次生成都重新搜索 | Redis 缓存 SearchBundle |
-| 单元测试覆盖有限 | 主要靠各阶段验收脚本 | 补充 pytest + 固定搜索快照 |
+| 单元测试覆盖有限 | 主要靠自检脚本 | 补充 pytest + 固定搜索快照 |
 
 ---
 

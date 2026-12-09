@@ -1,5 +1,5 @@
 """
-阶段 2 验收脚本：工具层
+工具层自检脚本：搜索、行程组装、预算与工具注册。
 =======================
 运行：
     .venv/Scripts/python.exe scripts/test_tools.py
@@ -11,7 +11,7 @@
 4. calculate_budget 算出来的数字自洽，超支判断正确
 5. 工具能绑定给大模型（bind_tools 不报错）
 
-想省额度可以只跑其中某一段：python scripts/test_tools.py budget
+想省额度可以只跑其中某一段：python scripts/check_tools.py budget
 """
 
 from __future__ import annotations
@@ -270,7 +270,7 @@ def do_registry() -> bool:
 
 def main() -> int:
     stage = sys.argv[1] if len(sys.argv) > 1 else "all"
-    print("阶段 2 验收：工具层")
+    print("工具层")
 
     results = []
     if stage in ("all", "search"):
@@ -292,7 +292,7 @@ def main() -> int:
 
     section("结果")
     if all(results):
-        print(f"{PASS} 全部通过，可以进入阶段 3（需求解析节点）")
+        print(f"{PASS} 全部通过。")
         return 0
     print(f"{FAIL} 有检查未通过")
     return 1

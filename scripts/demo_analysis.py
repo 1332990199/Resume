@@ -1,5 +1,5 @@
 """
-阶段 3 验收脚本：需求解析 + 完整性检查
+需求解析与校验演示：单独运行 analyzer 与 checker 两个节点。
 =====================================
 运行：
     .venv/Scripts/python.exe scripts/run_stage3.py                 # 跑 4 个内置示例
@@ -93,7 +93,7 @@ def run_case(user_input: str, index: int) -> bool:
         print(f"  追问话术：{clarify}")
     else:
         req2 = state.get("requirements")
-        print(f"  {PASS} 信息完整，可以进入搜索阶段")
+        print(f"  {PASS} 信息完整，可以进入搜索环节")
         if req2 and req2.assumptions:
             print("  已补充的假设：")
             for a in req2.assumptions:
@@ -110,7 +110,7 @@ def run_case(user_input: str, index: int) -> bool:
 
 
 def main() -> int:
-    print("阶段 3 验收：需求解析节点 + 完整性检查节点")
+    print("需求解析节点 + 完整性检查节点")
 
     if len(sys.argv) > 1:
         cases = [" ".join(sys.argv[1:])]
@@ -125,7 +125,7 @@ def main() -> int:
     print()
     print("=" * 70)
     if ok:
-        print(f"{PASS} 全部节点调用成功，可以进入阶段 4（搜索与规划节点）")
+        print(f"{PASS} 全部节点调用成功。")
         return 0
     print(f"{FAIL} 有案例失败")
     return 1
