@@ -131,7 +131,7 @@
 ### 2. 安装
 
 ```bash
-cd "langgraph-Travel planning"
+cd "langgraph-travel-planner"
 
 python -m venv .venv
 # Windows
@@ -196,7 +196,7 @@ python scripts/run_cli.py        # 完整工作流
 ## 项目结构
 
 ```
-langgraph-Travel planning/
+langgraph-travel-planner/
 ├── app.py                    # Streamlit 入口：只负责页面结构与流程调用
 ├── config.py                 # 全项目唯一读取环境变量的地方
 ├── requirements.txt
