@@ -1,10 +1,10 @@
 """
-阶段 3 验收脚本：切片 → 向量入库 → 检索 → 删除。
+向量库自检脚本：切片 → 向量入库 → 检索 → 删除。
 
 运行（在项目根目录下）：
     .venv\\Scripts\\python.exe scripts\\test_vector_store.py
 
-⚠️ 脚本开始时会清空知识库（目前里面只有测试数据，不影响）。
+⚠️ 脚本开始时会清空知识库，请勿在有正式数据时运行。
 """
 
 import sys
@@ -91,7 +91,7 @@ def step_delete() -> None:
 
 def main() -> None:
     print("=" * 50)
-    print("阶段 3 验收：切片 + 向量入库 + 检索")
+    print("切片 + 向量入库 + 检索")
     print("=" * 50)
     step_ingest()
     step_list("[2/4] 文档列表")

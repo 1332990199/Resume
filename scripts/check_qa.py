@@ -1,5 +1,5 @@
 """
-阶段 4 验收脚本：RAG 问答测试。
+RAG 问答自检脚本：单轮问答、拒答与多轮追问。
 
 运行（在项目根目录下）：
     .venv\\Scripts\\python.exe scripts\\test_qa.py
@@ -69,7 +69,7 @@ def ask(question: str, history: list[dict] | None = None, title: str = "") -> di
 
 def main() -> None:
     print("=" * 50)
-    print("阶段 4 验收：RAG 问答")
+    print("RAG 问答")
     print("=" * 50)
     ensure_documents()
 

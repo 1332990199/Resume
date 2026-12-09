@@ -80,11 +80,11 @@ rag-knowledge-base-qa/
 │   ├── vector_store.py       # Chroma 连接、检索、删除、清空
 │   ├── ingest.py             # 入库流程：解析 → 切片 → 向量化
 │   └── qa_chain.py           # RAG 问答链：检索 → 提示词 → 大模型
-├── scripts/                  # 分阶段验收脚本
-│   ├── test_api.py           # API 连通性
-│   ├── test_loader.py        # 文档解析效果
-│   ├── test_vector_store.py  # 入库、检索、删除
-│   └── test_qa.py            # 单轮 / 多轮问答
+├── scripts/                  # 自检与演示脚本
+│   ├── check_api.py          # API 连通性
+│   ├── check_loader.py       # 文档解析效果
+│   ├── check_vector_store.py # 入库、检索、删除
+│   └── check_qa.py           # 单轮 / 多轮问答
 └── data/
     ├── chroma/               # 向量库数据（自动生成）
     └── samples/              # 10 份示例文档（PDF / TXT / DOCX）
@@ -133,7 +133,7 @@ EMBEDDING_MODEL=text-embedding-v4
 验证配置是否生效：
 
 ```bat
-.venv\Scripts\python.exe scripts\test_api.py
+.venv\Scripts\python.exe scripts\check_api.py
 ```
 
 ### 4. 启动应用
@@ -188,20 +188,20 @@ EMBEDDING_MODEL=text-embedding-v4
 **为什么关闭 `check_embedding_ctx_length`？**
 LangChain 默认会用 tiktoken 把文本转成 token 数组再发送，很多国内 OpenAI 兼容接口不认识这种格式。关闭后直接发送原始文本。
 
-## 测试脚本
+## 自检脚本
 
 | 脚本 | 作用 |
 |---|---|
-| `scripts/test_api.py` | 检查配置、对话模型与向量模型是否连通 |
-| `scripts/test_loader.py` | 检查文档解析效果，可传文件或目录 |
-| `scripts/test_vector_store.py` | 入库、检索、删除全流程（会清空知识库） |
-| `scripts/test_qa.py` | 单轮问答、拒答、多轮追问 |
+| `scripts/check_api.py` | 检查配置、对话模型与向量模型是否连通 |
+| `scripts/check_loader.py` | 检查文档解析效果，可传文件或目录 |
+| `scripts/check_vector_store.py` | 入库、检索、删除全流程（会清空知识库） |
+| `scripts/check_qa.py` | 单轮问答、拒答、多轮追问 |
 
 ```bat
-.venv\Scripts\python.exe scripts\test_api.py
-.venv\Scripts\python.exe scripts\test_loader.py data\samples
-.venv\Scripts\python.exe scripts\test_vector_store.py
-.venv\Scripts\python.exe scripts\test_qa.py
+.venv\Scripts\python.exe scripts\check_api.py
+.venv\Scripts\python.exe scripts\check_loader.py data\samples
+.venv\Scripts\python.exe scripts\check_vector_store.py
+.venv\Scripts\python.exe scripts\check_qa.py
 ```
 
 ## 常见问题

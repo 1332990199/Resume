@@ -1,5 +1,5 @@
 """
-阶段 1 验收脚本：检查配置是否生效、模型 API 是否能正常调用。
+环境自检脚本：检查配置是否生效、模型 API 是否能正常调用。
 
 运行方式（在项目根目录下）：
     .venv\\Scripts\\python.exe scripts\\test_api.py
@@ -76,7 +76,7 @@ def test_embedding() -> bool:
 
 def main() -> None:
     print("=" * 50)
-    print("阶段 1 验收：配置与 API 连通性检查")
+    print("配置与 API 连通性检查")
     print("=" * 50)
     print("接口地址：", config.AGICTO_BASE_URL)
     print("API Key ：", "已读取" if config.AGICTO_API_KEY else "未配置")
@@ -88,9 +88,9 @@ def main() -> None:
 
     print("\n" + "=" * 50)
     if ok_chat and ok_emb:
-        print("🎉 全部通过！可以进入阶段 2 了。")
+        print("🎉 全部通过。")
     else:
-        print("⚠️  有测试未通过，请把上面的报错信息发给我。")
+        print("⚠️  有测试未通过，请根据上面的报错信息检查配置。")
     print("=" * 50)
 
 

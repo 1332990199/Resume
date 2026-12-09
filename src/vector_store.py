@@ -25,7 +25,7 @@ def get_embeddings() -> OpenAIEmbeddings:
         model=config.EMBEDDING_MODEL,
         base_url=config.AGICTO_BASE_URL,
         api_key=config.AGICTO_API_KEY,
-        check_embedding_ctx_length=False,  # 兼容国内 OpenAI 接口，见阶段 1 说明
+        check_embedding_ctx_length=False,  # 关闭 tiktoken 预编码，兼容只接受原始文本的 OpenAI 兼容接口
         chunk_size=config.EMBEDDING_BATCH_SIZE,
         request_timeout=60,
     )

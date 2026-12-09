@@ -1,5 +1,5 @@
 """
-阶段 2 验收脚本：检查文档解析效果。
+文档解析自检脚本：检查 PDF / TXT / DOCX 的解析效果。
 
 用法（在项目根目录下）：
     .venv\\Scripts\\python.exe scripts\\test_loader.py data\\samples\\示例.pdf
@@ -68,7 +68,7 @@ def show_file(path: Path) -> bool:
 def main() -> None:
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else PROJECT_ROOT / "data" / "samples"
     print("=" * 50)
-    print("阶段 2 验收：文档解析测试")
+    print("文档解析测试")
     print("=" * 50)
 
     try:
