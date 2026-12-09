@@ -1,0 +1,17 @@
+# 以下版本已在 Python 3.14 + Windows 11 的虚拟环境中验证通过
+# 完整传递依赖见 requirements.lock.txt（pip install -r requirements.lock.txt）
+
+# ---- 核心框架 ----
+langgraph==1.2.25
+langchain-core==1.9.0
+langchain-openai==1.8.6
+
+# ---- 数据校验 ----
+pydantic==2.14.4
+
+# ---- 搜索 ----
+tavily-python==0.8.5
+
+# ---- 配置与界面 ----
+python-dotenv==1.2.4
+streamlit==1.68.0
