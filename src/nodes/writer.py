@@ -35,7 +35,7 @@ def _money(value: float | None) -> str:
 
 
 def _render_markdown(plan: TravelPlan, review: ReviewResult | None = None) -> str:
-    """把计划渲染成 Markdown。用户下载、简历截图都靠它。"""
+    """把计划渲染成 Markdown。用户下载与分享都靠它。"""
     req = plan.requirements
     lines: list[str] = [f"# {plan.title}", ""]
 
