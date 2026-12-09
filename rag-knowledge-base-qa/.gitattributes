@@ -1,0 +1,9 @@
+# 统一换行符，避免 Windows / macOS / Linux 协作时产生无意义的 diff
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+
+# 示例文档保持原样（其中包含刻意保留的 GBK 编码文件）
+data/samples/** -text

@@ -1,0 +1,26 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 虚拟环境
+.venv/
+
+# 环境变量文件（里面可能有密钥，绝不提交）
+.env
+
+# 向量数据库数据（本地生成，不需要提交）
+data/chroma/
+
+# 编辑器配置
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 测试与工具缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 日志
+*.log
