@@ -63,7 +63,7 @@
 ## 项目结构
 
 ```
-work-project/
+rag-knowledge-base-qa/
 ├── app.py                    # Streamlit 前端入口
 ├── config.py                 # 全局配置（唯一的配置入口）
 ├── requirements.txt          # 依赖清单（已验证版本）
