@@ -3,7 +3,7 @@ qa_chain.py —— RAG 问答链（项目核心）
 
 流程：
     用户问题
-      → 检索：从向量库找出最相关的几个片段
+      → 混合检索：向量语义检索 + BM25 关键词检索，RRF 融合
       → 拼提示词：把片段作为"参考资料"放进提示词
       → 大模型：只能依据参考资料回答，并标注引用编号
       → 返回：答案 + 引用来源列表
@@ -22,7 +22,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_openai import ChatOpenAI
 
 import config
-from src.vector_store import search
+from src.hybrid_search import hybrid_search
 
 SYSTEM_PROMPT = """你是一个严谨的知识库问答助手。你只能依据用户消息中提供的"参考资料"回答问题，并遵守以下规则：
 1. 如果参考资料不足以回答问题，请直接说"根据现有文档，我无法回答这个问题"，绝不能编造，也不要使用资料以外的知识。
@@ -75,7 +75,7 @@ def format_context(docs_with_scores) -> tuple[str, list[dict]]:
     blocks: list[str] = []
     sources: list[dict] = []
 
-    for index, (doc, distance) in enumerate(docs_with_scores, start=1):
+    for index, (doc, score) in enumerate(docs_with_scores, start=1):
         meta = doc.metadata
         page = meta.get("page", 0)
         filename = meta.get("source", "未知文件")
@@ -89,7 +89,8 @@ def format_context(docs_with_scores) -> tuple[str, list[dict]]:
                 "page": page,
                 "location": location,
                 "content": doc.page_content,
-                "distance": round(distance, 4),
+                "score": round(score, 4),
+                "retrievers": meta.get("retrievers", []),
             }
         )
 
@@ -113,7 +114,7 @@ def stream_answer(
 
     # 1) 检索相关片段（这一步必须先完成，才能开始生成）
     search_query = build_search_query(question, history)
-    docs_with_scores = search(search_query, k=config.TOP_K)
+    docs_with_scores = hybrid_search(search_query, k=config.TOP_K)
 
     if not docs_with_scores:
         return [], iter(["知识库中还没有相关文档，请先上传文档。"]), search_query

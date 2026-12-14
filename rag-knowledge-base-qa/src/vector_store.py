@@ -49,6 +49,7 @@ def add_chunks(chunks: list[Document], ids: list[str]) -> int:
     if not chunks:
         return 0
     get_vector_store().add_documents(chunks, ids=ids)
+    _invalidate_bm25()
     return len(chunks)
 
 
@@ -93,12 +94,21 @@ def list_documents() -> list[dict]:
 def delete_document(doc_id: str) -> None:
     """删除某个文档的全部片段。Chroma 支持按 metadata 条件删除。"""
     get_vector_store().delete(where={"doc_id": doc_id})
+    _invalidate_bm25()
 
 
 def clear_all() -> None:
     """清空知识库：删掉整个集合，下次访问时会自动重建。"""
     get_vector_store().delete_collection()
     get_vector_store.cache_clear()  # 让下次调用重新创建空集合
+    _invalidate_bm25()
+
+
+def _invalidate_bm25() -> None:
+    """通知 BM25 模块重建索引。延迟导入避免循环依赖（bm25 模块要导入本模块）。"""
+    from src.bm25_search import invalidate_bm25_index
+
+    invalidate_bm25_index()
 
 
 def search(query: str, k: int | None = None) -> list[tuple[Document, float]]:

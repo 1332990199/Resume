@@ -46,6 +46,12 @@ CHUNK_OVERLAP = int(_env("CHUNK_OVERLAP", "80"))  # 相邻片段重叠的字符�
 # ---------------- 检索 ----------------
 TOP_K = int(_env("TOP_K", "4"))  # 每次检索后交给大模型的文档片段数量
 
+# ---------------- 混合检索 ----------------
+# 向量检索负责"语义相近"，BM25 负责"关键词精确命中"，两路结果用 RRF 融合。
+HYBRID_SEARCH = _env("HYBRID_SEARCH", "true").lower() not in {"0", "false", "off", "no"}
+HYBRID_CANDIDATE_K = int(_env("HYBRID_CANDIDATE_K", "10"))  # 每路先各取多少条候选
+RRF_K = int(_env("RRF_K", "60"))  # RRF 平滑常数，越大越削弱"排名第一"的优势
+
 # ---------------- 文件上传 ----------------
 SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".docx"}
 
