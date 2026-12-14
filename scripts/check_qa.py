@@ -61,7 +61,8 @@ def ask(question: str, history: list[dict] | None = None, title: str = "") -> di
     print("\n📚 引用片段：")
     for source in sources:
         preview = source["content"][:70].replace("\n", " ")
-        print(f"  [{source['index']}] {source['location']}（距离 {source['distance']}）")
+        hits = " + ".join(source.get("retrievers", [])) or "向量"
+        print(f"  [{source['index']}] {source['location']}（融合得分 {source['score']}，命中 {hits}）")
         print(f"      {preview}...")
 
     return {"answer": answer, "sources": sources}

@@ -27,15 +27,27 @@ def render_flashes() -> None:
         getattr(st, level)(text)
 
 
+RETRIEVER_LABELS = {"vector": "向量", "bm25": "BM25"}
+
+
 def show_sources(sources: list[dict]) -> None:
     """在回答下方展示引用来源，默认折叠。"""
     if not sources:
         return
     with st.expander(f"📚 引用来源（{len(sources)} 段）"):
         for i, source in enumerate(sources):
-            st.markdown(
-                f"**[{source['index']}] {source['location']}** · 距离 {source['distance']}"
-            )
+            title = f"**[{source['index']}] {source['location']}**"
+            # 兼容旧会话：改混合检索前存下的引用只有 distance，没有 score
+            if "score" in source:
+                title += f" · 融合得分 {source['score']}"
+            elif "distance" in source:
+                title += f" · 距离 {source['distance']}"
+            if source.get("retrievers"):
+                hits = " + ".join(
+                    RETRIEVER_LABELS.get(name, name) for name in source["retrievers"]
+                )
+                title += f" · 命中 {hits}"
+            st.markdown(title)
             content = source["content"]
             st.caption(content[:400] + ("……" if len(content) > 400 else ""))
             if i < len(sources) - 1:

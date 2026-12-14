@@ -10,7 +10,7 @@
 
 ## 项目简介
 
-本项目是一个面向私有文档的检索增强生成（RAG）应用。用户上传 PDF、TXT、DOCX 文档后，系统自动完成解析、切片、向量化并存入 Chroma 向量数据库；提问时，系统检索最相关的文档片段作为上下文交给大模型，生成带引用来源的答案。
+本项目是一个面向私有文档的检索增强生成（RAG）应用。用户上传 PDF、TXT、DOCX 文档后，系统自动完成解析、切片、向量化并存入 Chroma 向量数据库；提问时，系统用「向量语义检索 + BM25 关键词检索」的混合方式检索最相关的文档片段作为上下文交给大模型，生成带引用来源的答案。
 
 与直接询问大模型相比，本系统解决了两个核心问题：
 
@@ -23,6 +23,7 @@
 - TXT 自动识别 UTF-8 / GBK 等常见编码
 - 针对中文优化的文本切片：按中文标点断句，500 字符/片、80 字符重叠
 - 向量化后持久化存储，程序重启数据不丢失
+- 混合检索：向量语义 + BM25 关键词，用 RRF 融合两路结果
 - 基于文件内容 MD5 去重，重复上传自动跳过
 - 多轮对话，追问能理解上下文
 - 流式输出，答案逐字显示
@@ -38,6 +39,8 @@
 | 大模型 | DeepSeek `deepseek-v4-flash`（OpenAI 兼容接口） |
 | 向量模型 | `text-embedding-v4`（1024 维） |
 | 向量数据库 | Chroma 1.5（本地持久化） |
+| 关键词检索 | rank_bm25（BM25Plus）+ jieba 中文分词 |
+| 结果融合 | RRF（Reciprocal Rank Fusion） |
 | 前端 | Streamlit 1.67 |
 | 文档解析 | PyMuPDF（PDF）、python-docx（DOCX） |
 | 配置管理 | python-dotenv + 环境变量 |
@@ -57,7 +60,7 @@
 
 ┌───────────────────── 问答流程 ─────────────────────┐
 │  用户问题                                           │
-│        ↓  相似度检索 Top-4                          │
+│        ↓  混合检索（向量 + BM25，RRF 融合）Top-4     │
 │  相关文档片段（含来源、页码）                        │
 │        ↓  组装提示词（参考资料 + 历史对话 + 问题）    │
 │  deepseek-v4-flash                                  │
@@ -77,13 +80,17 @@ rag-knowledge-base-qa/
 ├── src/
 │   ├── document_loader.py    # 文档解析：PDF / TXT / DOCX
 │   ├── text_splitter.py      # 中文友好文本切片
-│   ├── vector_store.py       # Chroma 连接、检索、删除、清空
+│   ├── vector_store.py       # Chroma 连接、向量检索、删除、清空
+│   ├── bm25_search.py        # BM25 关键词检索（jieba 分词 + 内存索引）
+│   ├── hybrid_search.py      # 混合检索：两路结果 RRF 融合
 │   ├── ingest.py             # 入库流程：解析 → 切片 → 向量化
 │   └── qa_chain.py           # RAG 问答链：检索 → 提示词 → 大模型
 ├── scripts/                  # 自检与演示脚本
 │   ├── check_api.py          # API 连通性
 │   ├── check_loader.py       # 文档解析效果
-│   ├── check_vector_store.py # 入库、检索、删除
+│   ├── check_vector_store.py # 入库、向量检索、删除
+│   ├── check_bm25.py         # BM25 与向量检索结果对比
+│   ├── check_hybrid_search.py# 三路检索结果对比（重点看 RRF 融合）
 │   └── check_qa.py           # 单轮 / 多轮问答
 └── data/
     ├── chroma/               # 向量库数据（自动生成）
@@ -166,6 +173,9 @@ EMBEDDING_MODEL=text-embedding-v4
 | `CHUNK_SIZE` | `500` | 每个切片的最大字符数 |
 | `CHUNK_OVERLAP` | `80` | 相邻切片的重叠字符数 |
 | `TOP_K` | `4` | 每次交给大模型的片段数量 |
+| `HYBRID_SEARCH` | `true` | 是否启用混合检索；设为 `false` 退回纯向量检索 |
+| `HYBRID_CANDIDATE_K` | `10` | 向量、BM25 每路先各取多少条候选 |
+| `RRF_K` | `60` | RRF 平滑常数，越大越削弱排名第一的优势 |
 | `COLLECTION_NAME` | `knowledge_base` | Chroma 集合名称 |
 | `EMBEDDING_BATCH_SIZE` | `10` | 单次向量请求的文本数量 |
 
@@ -185,6 +195,15 @@ EMBEDDING_MODEL=text-embedding-v4
 **多轮追问怎么处理？**
 "它保修多久？"单独检索效果差。系统会把上一个问题拼进检索查询（仅影响检索），帮助模型理解"它"指什么。
 
+**为什么要加 BM25 混合检索？**
+向量检索擅长"意思相近"，但遇到型号（X1 Air）、电话号码（400-800-1234）、专有名词时，反而不如关键词匹配可靠。BM25 按"词出现几次、这个词有多稀有"打分，正好补上这块。两路各取一批候选后，用 RRF 按排名融合，再取前 `TOP_K` 条交给大模型。RRF 只看排名、不看原始分数，所以不用处理余弦距离和 BM25 得分量纲不同的问题。
+
+**BM25 索引什么时候更新？**
+索引缓存在内存里。文档入库、删除、清空时，`vector_store` 会调用 `invalidate_bm25_index()` 清掉缓存，下次检索自动重建，不会用到旧数据。
+
+**为什么用 BM25Plus 而不是 BM25Okapi？**
+Okapi 的权重公式在语料很少时容易把分数算成 0（例如知识库只有两个片段），导致检索不到结果。BM25Plus 加了平滑项，小知识库也能正常排序。
+
 **为什么关闭 `check_embedding_ctx_length`？**
 LangChain 默认会用 tiktoken 把文本转成 token 数组再发送，很多国内 OpenAI 兼容接口不认识这种格式。关闭后直接发送原始文本。
 
@@ -194,13 +213,17 @@ LangChain 默认会用 tiktoken 把文本转成 token 数组再发送，很多�
 |---|---|
 | `scripts/check_api.py` | 检查配置、对话模型与向量模型是否连通 |
 | `scripts/check_loader.py` | 检查文档解析效果，可传文件或目录 |
-| `scripts/check_vector_store.py` | 入库、检索、删除全流程（会清空知识库） |
+| `scripts/check_vector_store.py` | 入库、向量检索、删除全流程（会清空知识库） |
+| `scripts/check_bm25.py` | BM25 与向量检索结果对比（不会清空知识库） |
+| `scripts/check_hybrid_search.py` | 三路检索对比，验证 RRF 融合效果（不会清空知识库） |
 | `scripts/check_qa.py` | 单轮问答、拒答、多轮追问 |
 
 ```bat
 .venv\Scripts\python.exe scripts\check_api.py
 .venv\Scripts\python.exe scripts\check_loader.py data\samples
 .venv\Scripts\python.exe scripts\check_vector_store.py
+.venv\Scripts\python.exe scripts\check_bm25.py
+.venv\Scripts\python.exe scripts\check_hybrid_search.py
 .venv\Scripts\python.exe scripts\check_qa.py
 ```
 
@@ -233,7 +256,7 @@ Key 无效、过期或额度不足，请到 AGICTO 控制台确认。
 ## 后续可扩展方向
 
 - 引入重排序模型（Rerank）提升检索精度
-- 混合检索（向量 + BM25 关键词）
+- 混合检索权重可调（当前 RRF 只看排名，可扩展为加权分数融合）
 - 扫描版 PDF 的 OCR 支持
 - 对话历史摘要压缩，支持更长的多轮对话
 - Docker 部署与多用户鉴权
