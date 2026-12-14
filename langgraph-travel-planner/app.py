@@ -27,6 +27,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src.graph import build_graph  # noqa: E402
+from src.schemas import SearchBundle, TravelRequirements  # noqa: E402
 from src.state import initial_state, make_log  # noqa: E402
 from src.storage import list_saved_plans  # noqa: E402
 from ui import components as ui  # noqa: E402
@@ -40,7 +41,15 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-INTEREST_OPTIONS = ["美食", "自然风景", "历史人文", "摄影", "博物馆", "购物", "亲子", "夜生活"]
+INTEREST_OPTIONS = [
+    "美食", "本地小吃", "咖啡甜品",
+    "自然风景", "户外徒步", "海滨度假",
+    "历史人文", "博物馆", "艺术展览",
+    "摄影", "购物", "亲子", "主题乐园", "温泉",
+    "夜生活", "演出活动", "小众文艺", "城市漫步",
+]
+# 与 TravelRequirements 的截断上限保持一致，避免选了却被悄悄丢弃
+MAX_INTERESTS = 5
 PACE_OPTIONS = ["轻松", "适中", "紧凑"]
 LOG_ICONS = {"info": "🔹", "warning": "⚠️", "error": "❌"}
 
@@ -73,6 +82,19 @@ def build_user_input(
     if extra.strip():
         text += f" {extra.strip()}"
     return text
+
+
+def _rebind(model_cls, value):
+    """
+    用当前类把 session_state 里保存的模型对象重新校验一遍。
+    Streamlit 热重载模块后，旧对象不再是新类的实例，直接传给下游会报
+    「Input should be a valid dictionary or instance of ...」，这里先做一次
+    JSON 往返，把旧对象转成当前类。
+    """
+    if value is None:
+        return None
+    data = value.model_dump() if hasattr(value, "model_dump") else value
+    return model_cls.model_validate(data)
 
 
 def run_agent(state: dict, title: str = "🤖 Agent 正在规划…") -> dict:
@@ -188,7 +210,7 @@ def render_sidebar() -> None:
 
         # ---------- 重新规划 ----------
         if result and result.get("final_plan"):
-            req = result["requirements"]
+            req = _rebind(TravelRequirements, result["requirements"])
             st.divider()
             st.markdown("### 🔄 调整偏好后重新规划")
             st.caption("复用已搜索到的资料，只重新排路线，速度快很多。")
@@ -199,8 +221,11 @@ def render_sidebar() -> None:
                     value=int(req.budget or 2000), step=200,
                 )
                 new_interests = st.multiselect(
-                    "兴趣偏好", INTEREST_OPTIONS,
+                    f"兴趣偏好（最多选 {MAX_INTERESTS} 个）", INTEREST_OPTIONS,
                     default=[i for i in req.interests if i in INTEREST_OPTIONS],
+                    max_selections=MAX_INTERESTS,
+                    placeholder=f"最多选 {MAX_INTERESTS} 个，点选下方选项",
+                    help=f"最多选 {MAX_INTERESTS} 个，选项太多反而会分散搜索重点。",
                 )
                 new_pace = st.selectbox(
                     "节奏", PACE_OPTIONS,
@@ -209,16 +234,16 @@ def render_sidebar() -> None:
                 submitted = st.form_submit_button("🔄 重新规划", use_container_width=True)
 
             if submitted:
-                updated = req.model_copy(
-                    update={
-                        "budget": float(new_budget) if new_budget > 0 else None,
-                        "interests": new_interests,
-                        "pace": new_pace,
-                    }
-                )
+                # 表单值也走一次完整校验，而不是 model_copy 绕过校验
+                updated = TravelRequirements.model_validate({
+                    **req.model_dump(),
+                    "budget": float(new_budget) if new_budget > 0 else None,
+                    "interests": new_interests,
+                    "pace": new_pace,
+                })
                 seed = initial_state(st.session_state.get("user_input", ""), requirements=updated)
                 # 带上上一次的搜索结果，入口路由会直接跳到规划节点
-                seed["search_results"] = result["search_results"]
+                seed["search_results"] = _rebind(SearchBundle, result.get("search_results"))
                 seed["execution_log"] = [
                     make_log(
                         "replan",
@@ -271,7 +296,11 @@ def main() -> None:
     # ---------- 需求输入 ----------
     with st.form("requirements"):
         c1, c2, c3 = st.columns(3)
-        destination = c1.text_input("目的地", placeholder="例如：成都")
+        destination = c1.text_input(
+            "目的地",
+            placeholder="例如：成都；多城市：昆明 大理 丽江",
+            help="多个城市之间用空格、逗号、顿号、句号等任意符号分隔",
+        )
         days = c2.number_input("天数", min_value=1, max_value=15, value=3)
         travelers = c3.number_input("人数", min_value=1, max_value=20, value=2)
 
@@ -282,11 +311,18 @@ def main() -> None:
         pace = c6.selectbox("节奏", PACE_OPTIONS, index=1)
 
         interests = st.multiselect(
-            "兴趣偏好", INTEREST_OPTIONS, default=["美食", "自然风景"]
+            f"兴趣偏好（最多选 {MAX_INTERESTS} 个）", INTEREST_OPTIONS, default=["美食", "自然风景"],
+            max_selections=MAX_INTERESTS,
+            placeholder=f"最多选 {MAX_INTERESTS} 个，点选下方选项",
+            help=f"最多选 {MAX_INTERESTS} 个，选项太多反而会分散搜索重点。",
         )
         extra = st.text_area(
             "附加要求（选填）",
-            placeholder="例如：带父母，不能走太多路；想去熊猫基地；晚上不安排活动",
+            placeholder=(
+                "例如：带父母，不能走太多路；想去熊猫基地；晚上不安排活动；"
+                "全程公共交通，不打车；有素食需求；想住市中心；"
+                "第一天下午才到、最后一天中午返程；预算含往返交通"
+            ),
             height=70,
         )
 
@@ -304,12 +340,16 @@ def main() -> None:
             st.session_state.user_input = user_input
             st.caption(f"Agent 收到的需求：_{user_input}_")
             st.session_state.result = run_agent(initial_state(user_input))
+            # 本轮渲染时侧边栏已经画完，重跑一次页面，侧边栏才会出现「重新规划」
+            st.rerun()
 
     # ---------- 重新规划处理（在新的页面渲染中执行，避免进度显示在侧边栏）----------
     if "replan_state" in st.session_state:
         seed = st.session_state.replan_state
         del st.session_state.replan_state
         st.session_state.result = run_agent(seed, "🔄 正在按新偏好重新规划…")
+        # 同样重跑一次：侧边栏的表单默认值要按新需求刷新
+        st.rerun()
 
     # ---------- 结果展示 ----------
     if st.session_state.result:

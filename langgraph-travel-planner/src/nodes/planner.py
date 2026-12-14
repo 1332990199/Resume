@@ -44,8 +44,9 @@ def _attraction_lines(bundle: SearchBundle) -> str:
         else:
             price = f"{a.ticket_price:g}元"
         desc = f"：{a.description[:30]}" if a.description else ""
+        city = f"{a.city}·" if a.city else ""
         lines.append(
-            f"{a.id}. {a.name}（{a.category}，{price}，建议 {a.recommended_hours:g} 小时）{desc}"
+            f"{a.id}. {a.name}（{city}{a.category}，{price}，建议 {a.recommended_hours:g} 小时）{desc}"
         )
     return "\n".join(lines)
 
@@ -55,7 +56,8 @@ def _restaurant_lines(bundle: SearchBundle) -> str:
     for r in bundle.restaurants:
         cost = f"人均{r.avg_cost:g}元" if r.avg_cost is not None else "人均未知"
         cuisine = f"，{r.cuisine}" if r.cuisine else ""
-        lines.append(f"{r.id}. {r.name}（{cuisine}{cost}）")
+        city = f"{r.city}·" if r.city else ""
+        lines.append(f"{r.id}. {city}{r.name}（{cuisine}{cost}）")
     return "\n".join(lines)
 
 
@@ -144,6 +146,7 @@ def _ask_model(
         budget_hint=_budget_hint(requirements),
         cheap_options=_cheap_options(bundle),
         feedback=feedback,
+        destination=requirements.destination or "",
     )
     return invoke_structured(
         RouteDraft, prompt, system=PLANNER_SYSTEM, temperature=0.4

@@ -34,7 +34,6 @@ logger = logging.getLogger("agent.tools.itinerary")
 # 时间参数（分钟）
 DAY_START = 9 * 60          # 每天 09:00 开始
 LUNCH_TIME = 12 * 60        # 午餐 12:00
-DINNER_TIME = 18 * 60 + 30  # 晚餐 18:30
 MEAL_DURATION = 90          # 一顿饭 1.5 小时
 TRANSFER_GAP = 30           # 两个景点之间预留 30 分钟交通
 DAY_END = 22 * 60           # 超过 22:00 就警告行程太满
@@ -42,10 +41,14 @@ LATEST_ATTRACTION_END = 18 * 60 + 30   # 景点最晚在 18:30 结束
 MIN_ATTRACTION_MINUTES = 45            # 一个景点至少留 45 分钟，否则不如不去
 MAX_SINGLE_ATTRACTION_MINUTES = 4 * 60  # 单个景点最多安排 4 小时（搜索给出的时长常常偏大）
 LATEST_LUNCH_MINUTES = 14 * 60          # 14:00 之后再吃午饭就太晚了，改为景区内用餐
+DINNER_EARLIEST = 17 * 60 + 30          # 晚餐最早 17:30；较早结束的天不必硬等到 18:30
+
+# 每天最多安排几个景点，由节奏决定。少而精，避免"特种兵式"打卡。
+PACE_MAX_ATTRACTIONS = {"轻松": 2, "适中": 3, "紧凑": 4}
 
 # 每天最多花在景点上的时间（分钟），由用户选择的节奏决定。
 # 搜索结果里的「建议游玩时长」往往偏大，三个 4 小时的景点排一天会变成 12 小时。
-PACE_MAX_ATTRACTION_MINUTES = {"轻松": 5 * 60, "适中": 7 * 60, "紧凑": 9 * 60}
+PACE_MAX_ATTRACTION_MINUTES = {"轻松": 3 * 60, "适中": 5 * 60, "紧凑": 7 * 60}
 
 
 def _hhmm(minutes: int) -> str:
@@ -116,8 +119,19 @@ def _build_day(
     """组装一天：上午景点 → 午餐 → 下午景点 → 晚餐。"""
     activities: list[Activity] = []
     cursor = DAY_START
-    cap = PACE_MAX_ATTRACTION_MINUTES.get(pace, 7 * 60)
+    cap = PACE_MAX_ATTRACTION_MINUTES.get(pace, 5 * 60)
     used_minutes = 0
+
+    # 景点数量也有上限：轻松 2 个、适中 3 个、紧凑 4 个。
+    # 只压缩单个景点的时长还不够，一天塞 4-5 个地方就是特种兵式打卡。
+    max_attractions = PACE_MAX_ATTRACTIONS.get(pace, 3)
+    if len(attractions) > max_attractions:
+        dropped = attractions[max_attractions:]
+        warnings.append(
+            f"第{day_draft.day}天按「{pace}」节奏最多安排 {max_attractions} 个景点，"
+            f"已略去 {'、'.join(a.name for a in dropped)}"
+        )
+        attractions = attractions[:max_attractions]
 
     lunch = restaurants[0] if restaurants else None
     dinner = restaurants[1] if len(restaurants) > 1 else None
@@ -174,18 +188,9 @@ def _build_day(
         cursor = handle_lunch(cursor)
 
     if dinner is not None:
-        dinner_start = max(DINNER_TIME, cursor)
-
-        # 景点结束到晚饭之间空档超过 1.5 小时，才补一段自由活动
-        if dinner_start - cursor > 90:
-            activities.append(
-                Activity(
-                    time_slot=f"{_hhmm(cursor)}-{_hhmm(dinner_start)}",
-                    name="自由活动（逛街、休息或返回酒店）",
-                    kind="rest",
-                    duration_hours=round((dinner_start - cursor) / 60, 1),
-                )
-            )
+        # 天结束得早就不硬等 18:30；只在晚饭前留 30 分钟缓冲。
+        # 不再用「自由活动」把空档填满——占位内容反而拉低行程质量。
+        dinner_start = max(DINNER_EARLIEST, cursor + TRANSFER_GAP)
 
         if dinner_start > 21 * 60:
             warnings.append(f"第{day_draft.day}天晚餐时间较晚（{_hhmm(dinner_start)}）")

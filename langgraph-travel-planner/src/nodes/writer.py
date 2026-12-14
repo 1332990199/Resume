@@ -116,7 +116,8 @@ def _render_markdown(plan: TravelPlan, review: ReviewResult | None = None) -> st
             price = "免费" if a.ticket_price == 0 else (
                 f"{a.ticket_price:g} 元" if a.ticket_price is not None else "价格未知"
             )
-            lines.append(f"- **{a.name}**（{a.category}，门票 {price}）[来源]({a.url})")
+            city = f"{a.city} · " if a.city else ""
+            lines.append(f"- **{city}{a.name}**（{a.category}，门票 {price}）[来源]({a.url})")
             if a.description:
                 lines.append(f"  - {a.description}")
         lines.append("")
@@ -168,16 +169,25 @@ def writer_node(state: TravelState) -> dict:
             "execution_log": [make_log(STEP_NAME, "生成失败", "缺少前置数据", level="error")],
         }
 
-    plan = TravelPlan(
-        requirements=requirements,
-        itinerary=itinerary,
-        budget=budget,
-        attractions=bundle.attractions,
-        restaurants=bundle.restaurants,
-        sources=bundle.all_sources(),
-        travel_tips=bundle.travel_info.transport_notes + bundle.travel_info.tips,
-        summary=itinerary.summary,
-    )
+    try:
+        plan = TravelPlan(
+            requirements=requirements,
+            itinerary=itinerary,
+            budget=budget,
+            attractions=bundle.attractions,
+            restaurants=bundle.restaurants,
+            sources=bundle.all_sources(),
+            travel_tips=bundle.travel_info.transport_notes + bundle.travel_info.tips,
+            summary=itinerary.summary,
+        )
+    except Exception as e:  # noqa: BLE001
+        # 约定：节点不向上抛异常，一律写进 state["error"]，前端才能给出人话提示
+        logger.exception("组装 TravelPlan 失败")
+        return {
+            "error": f"生成计划失败：{e}",
+            "step": STEP_NAME,
+            "execution_log": [make_log(STEP_NAME, "生成失败", str(e)[:300], level="error")],
+        }
     markdown = _render_markdown(plan, state.get("review"))
     plan = plan.model_copy(update={"markdown": markdown})
 
