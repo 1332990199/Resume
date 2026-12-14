@@ -114,6 +114,8 @@ def reviewer_node(state: TravelState) -> dict:
             interests=requirements.interests,
             days=requirements.days or len(itinerary.days),
             objective_problems=objective,
+            destination=requirements.destination or "",
+            pace=requirements.pace,
         )
         model_review = invoke_structured(
             ReviewResult, prompt, system=REVIEWER_SYSTEM, temperature=0

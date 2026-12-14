@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Literal
 
@@ -25,6 +26,14 @@ PriceSource = Literal["search", "estimate", "unknown"]
 
 # 旅行节奏
 Pace = Literal["轻松", "适中", "紧凑"]
+
+# 多城市路线的分隔符：空格和任意标点都算，例如「昆明、大理、丽江」「香港,澳门.珠海」
+_CITY_SEP = re.compile(r"[\W_]+", re.UNICODE)
+
+
+def split_destinations(destination: str | None) -> list[str]:
+    """把目的地拆成城市列表，空格、逗号、顿号、句号等任意符号都可以分隔。"""
+    return [part for part in _CITY_SEP.split(destination or "") if part]
 
 
 # ==================== 一、用户需求 ====================
@@ -49,7 +58,10 @@ class TravelRequirements(BaseModel):
     requirement_checker 节点会检查 REQUIRED_FIELDS，缺了就让用户补充。
     """
 
-    destination: str | None = Field(default=None, description="目的地城市，例如：成都")
+    destination: str | None = Field(
+        default=None,
+        description="目的地城市；多城市路线用顿号连接，例如：昆明、大理、丽江",
+    )
     days: int | None = Field(default=None, ge=1, le=30, description="旅行天数")
     budget: float | None = Field(default=None, gt=0, description="总预算（元），不是人均")
     travelers: int | None = Field(default=None, ge=1, le=20, description="出行人数")
@@ -107,6 +119,11 @@ class TravelRequirements(BaseModel):
             return round(self.budget / self.days, 2)
         return None
 
+    @property
+    def destinations(self) -> list[str]:
+        """把目的地拆成城市列表。单城市时长度为 1，未填时为空。"""
+        return split_destinations(self.destination)
+
 
 # ==================== 二、搜索结果 ====================
 
@@ -138,6 +155,7 @@ class Attraction(BaseModel):
     ticket_price: float | None = Field(default=None, ge=0, description="门票价格（元）")
     price_source: PriceSource = Field(default="unknown", description="价格从哪来")
     address: str | None = Field(default=None, description="地址或所在区域，用于判断距离")
+    city: str | None = Field(default=None, description="所在城市，多城市行程时用于按城市分组")
     recommended_hours: float = Field(default=2.0, gt=0, le=12, description="建议游玩时长（小时）")
     url: str = Field(description="信息来源链接")
     snippet: str = Field(default="", description="搜索结果摘要，保留原文便于追溯")
@@ -161,6 +179,7 @@ class Restaurant(BaseModel):
     avg_cost: float | None = Field(default=None, ge=0, description="人均消费（元）")
     price_source: PriceSource = Field(default="unknown", description="价格从哪来")
     address: str | None = Field(default=None, description="地址或所在区域")
+    city: str | None = Field(default=None, description="所在城市，多城市行程时用于按城市分组")
     specialties: list[str] = Field(default_factory=list, description="招牌菜")
     url: str = Field(description="信息来源链接")
     snippet: str = Field(default="", description="搜索结果摘要")

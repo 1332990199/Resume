@@ -128,7 +128,8 @@ def render_recommendations(plan: TravelPlan) -> None:
                 f"{a.ticket_price:g} 元" if a.ticket_price is not None else "价格未知"
             )
             with st.container(border=True):
-                st.markdown(f"**{a.name}**　`{a.category}`　门票 {price}")
+                city = f"`{a.city}`　" if a.city else ""
+                st.markdown(f"**{a.name}**　{city}`{a.category}`　门票 {price}")
                 if a.description:
                     st.caption(a.description[:80])
                 st.markdown(f"[查看来源]({a.url})")
@@ -138,7 +139,8 @@ def render_recommendations(plan: TravelPlan) -> None:
         for r in plan.restaurants:
             cost = f"人均 {r.avg_cost:g} 元" if r.avg_cost is not None else "人均未知"
             with st.container(border=True):
-                st.markdown(f"**{r.name}**　`{r.cuisine or '综合'}`　{cost}")
+                city = f"`{r.city}`　" if r.city else ""
+                st.markdown(f"**{r.name}**　{city}`{r.cuisine or '综合'}`　{cost}")
                 if r.specialties:
                     st.caption("招牌：" + "、".join(r.specialties))
                 st.markdown(f"[查看来源]({r.url})")

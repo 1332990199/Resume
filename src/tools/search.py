@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
 import time
 
@@ -30,7 +31,7 @@ from pydantic import BaseModel, Field
 from tavily import TavilyClient
 
 import config
-from src.schemas import Attraction, Restaurant, SourceRef, TravelInfo
+from src.schemas import Attraction, Restaurant, SourceRef, TravelInfo, split_destinations
 
 logger = logging.getLogger("agent.tools.search")
 
@@ -224,17 +225,36 @@ _ATTRACTION_SYSTEM = """你是严谨的旅游信息整理助手。必须遵守�
 
 
 def fetch_attractions(destination: str, interests: list[str] | None = None, limit: int = 6) -> list[Attraction]:
-    """搜索目的地的景点，返回带真实来源链接的 Attraction 列表。"""
+    """搜索目的地的景点；多城市时逐城搜索再合并，并统一重排编号。"""
+    cities = split_destinations(destination)
+    if not cities:
+        return []
+    if len(cities) == 1:
+        return _fetch_attractions_city(cities[0], interests, limit)
+
+    per_city = max(2, math.ceil(limit / len(cities)))
+    merged: list[Attraction] = []
+    for city in cities:
+        merged.extend(_fetch_attractions_city(city, interests, per_city))
+    merged = [a.model_copy(update={"id": f"A{i + 1}"}) for i, a in enumerate(merged)]
+    logger.info("多城市景点汇总：%s → %d 个", "、".join(cities), len(merged))
+    return merged
+
+
+def _fetch_attractions_city(
+    city: str, interests: list[str] | None = None, limit: int = 6
+) -> list[Attraction]:
+    """搜索单个城市的景点，返回带真实来源链接的 Attraction 列表。"""
     interests = interests or []
     keyword = " ".join(interests[:3]) if interests else "必去景点"
-    query = f"{destination} {keyword} 景点 推荐 门票价格 开放时间"
+    query = f"{city} {keyword} 景点 推荐 门票价格 开放时间"
 
     hits = _tavily_search(query)
     if not hits:
         return []
 
     prompt = (
-        f"目的地：{destination}\n"
+        f"目的地：{city}\n"
         f"用户兴趣：{'、'.join(interests) if interests else '无特别偏好'}\n\n"
         f"搜索材料：\n{_format_hits(hits)}\n\n"
         f"请从材料中整理最多 {limit} 个景点。"
@@ -280,6 +300,7 @@ def fetch_attractions(destination: str, interests: list[str] | None = None, limi
                 ticket_price=price,
                 price_source=price_source,       # type: ignore[arg-type]
                 address=item.address,
+                city=city,
                 recommended_hours=max(0.5, min(item.recommended_hours, 8)),
                 url=hit["url"],                  # URL 一定来自真实搜索结果
                 snippet=(hit.get("content") or "")[:300],
@@ -309,17 +330,36 @@ _RESTAURANT_SYSTEM = """你是严谨的本地美食信息整理助手。必须�
 def fetch_restaurants(
     destination: str, cuisine_prefs: list[str] | None = None, limit: int = 6
 ) -> list[Restaurant]:
-    """搜索当地美食和餐厅，返回带真实来源链接的 Restaurant 列表。"""
+    """搜索目的地的美食；多城市时逐城搜索再合并，并统一重排编号。"""
+    cities = split_destinations(destination)
+    if not cities:
+        return []
+    if len(cities) == 1:
+        return _fetch_restaurants_city(cities[0], cuisine_prefs, limit)
+
+    per_city = max(2, math.ceil(limit / len(cities)))
+    merged: list[Restaurant] = []
+    for city in cities:
+        merged.extend(_fetch_restaurants_city(city, cuisine_prefs, per_city))
+    merged = [r.model_copy(update={"id": f"R{i + 1}"}) for i, r in enumerate(merged)]
+    logger.info("多城市美食汇总：%s → %d 家", "、".join(cities), len(merged))
+    return merged
+
+
+def _fetch_restaurants_city(
+    city: str, cuisine_prefs: list[str] | None = None, limit: int = 6
+) -> list[Restaurant]:
+    """搜索单个城市的餐厅和特色美食，返回带真实来源链接的 Restaurant 列表。"""
     cuisine_prefs = cuisine_prefs or []
     keyword = " ".join(cuisine_prefs[:3]) if cuisine_prefs else "特色美食"
-    query = f"{destination} {keyword} 餐厅 推荐 人均消费"
+    query = f"{city} {keyword} 餐厅 推荐 人均消费"
 
     hits = _tavily_search(query)
     if not hits:
         return []
 
     prompt = (
-        f"目的地：{destination}\n"
+        f"目的地：{city}\n"
         f"口味偏好：{'、'.join(cuisine_prefs) if cuisine_prefs else '无特别偏好'}\n\n"
         f"搜索材料：\n{_format_hits(hits)}\n\n"
         f"请从材料中整理最多 {limit} 家餐厅或美食店。"
@@ -364,6 +404,7 @@ def fetch_restaurants(
                 avg_cost=avg_cost,
                 price_source=price_source,  # type: ignore[arg-type]
                 address=item.address,
+                city=city,
                 specialties=item.specialties[:3],
                 url=hit["url"],
                 snippet=(hit.get("content") or "")[:300],
@@ -469,7 +510,7 @@ def search_attractions(
     """搜索目的地的景点，返回带编号和真实来源链接的景点列表。
 
     参数：
-        destination: 目的地城市，例如"成都"
+        destination: 目的地城市，例如"成都"；多城市用顿号连接，例如"昆明、大理、丽江"
         interests: 用户兴趣，例如["美食", "自然风景"]
         limit: 最多返回几个景点
     """

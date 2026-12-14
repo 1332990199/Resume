@@ -138,6 +138,8 @@ def calculate_budget(requirements: TravelRequirements, itinerary: Itinerary) -> 
         f"其他费用按小计 {int(OTHER_RATIO * 100)}% 预留",
         "城际往返交通未计入，实际总花费需加上出发地到目的地的往返票价",
     ]
+    if len(requirements.destinations) > 1:
+        assumptions.append("多城市行程中城市之间的交通费用未计入，请额外预留")
     if unknown_meals:
         assumptions.append(
             f"有 {unknown_meals} 顿正餐缺少价格信息，按 {MEAL_ESTIMATE[level]} 元/人/餐估算"
